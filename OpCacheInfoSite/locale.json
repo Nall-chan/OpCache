@@ -1,15 +1,18 @@
 {
     "translations": {
         "de": {
-            "Display-Module": "Darstellungs-Modul",
-            "Used": "Verwendet",
-            "OPCache Support is not enabled in IPS!": "OPCache Support ist in IPS nicht aktiviert!",
-            "Enable OPCache": "Aktiviere OPCache",
-            "Please restart IPS to activate OPCache!": "Bitte IPS neustarten um den OPCache zu aktivieren!",
-            "This Version of IPS not support OPCache.": "Diese Version von IPS unterstützt keinen OPCache.",
-            "Open Webhook": "öffne Webhook",
+            "Display module": "Darstellungs-Modul",
+            "Open Webhook": "Webhook öffnen",
             "Used library's:": "Benutzte Bibliotheken:",
-            "This module is free for non-commercial use,\r\nDonations in support of the author are accepted here:": "Dieses Modul ist für die nicht kommerzielle Nutzung kostenlos,\r\nSchenkungen als Unterstützung für den Autor werden hier akzeptiert:"
+            "OPcache support is not enabled in Symcon!": "Die OPcache-Unterstützung ist in Symcon nicht aktiviert!",
+            "Enable OPcache": "OPcache aktivieren",
+            "Please restart Symcon to activate OPcache!": "Bitte Symcon neu starten, um den OPcache zu aktivieren!",
+            "This version of Symcon does not support OPcache.": "Diese Version von Symcon unterstützt keinen OPcache.",
+            "OPcache support is enabled, but not loaded!": "Die OPcache-Unterstützung ist aktiviert, aber nicht geladen!",
+            "This module is free for non-commercial use,\r\nDonations in support of the author are accepted here:": "Dieses Modul ist für die nicht kommerzielle Nutzung kostenlos,\r\nSchenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "The display module %s could not be executed: %s": "Das Darstellungs-Modul %s konnte nicht ausgeführt werden: %s",
+            "This module is discontinued and will be removed with version 2.20.": "Dieses Modul ist abgekündigt und wird mit Version 2.20 entfernt.",
+            "Please use the tile of the instance 'OpCache Information' in the tile visualization instead.": "Bitte stattdessen die Kachel der Instanz 'OpCache Information' in der Kachel-Visualisierung verwenden."
         }
     }
 }

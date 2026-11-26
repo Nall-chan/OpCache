@@ -1,74 +1,125 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-2.02-blue.svg)]()
-![Version](https://img.shields.io/badge/Symcon%20Version-5.1%20%3E-green.svg)  
-[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+[![Version](https://img.shields.io/badge/Modul%20Version-2.10-blue.svg)]()
+![Version](https://img.shields.io/badge/Symcon%20Version-8.1%20%3E-green.svg)  
+[![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#6-lizenz)
 [![Check Style](https://github.com/Nall-chan/OpCache/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/OpCache/actions) 
 [![Run Tests](https://github.com/Nall-chan/OpCache/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/OpCache/actions) 
-[![Spenden](https://www.paypalobjects.com/de_DE/DE/i/btn/btn_donate_SM.gif)](#6-spenden)
+[![Spenden](https://www.paypalobjects.com/de_DE/DE/i/btn/btn_donate_SM.gif)](#3-spenden)
 
-# Symcon-Modul: PHP OpCache <!-- omit in toc -->
-IPS-Modul für die Visualisierung des PHP OpCache  
+# Symcon-Library: PHP OpCache <!-- omit in toc -->
+
+Symcon-Library zur Anzeige des Zustands vom PHP OPcache in Symcon.  
 
 ## Inhaltsverzeichnis <!-- omit in toc -->
 
 - [1. Funktionsumfang](#1-funktionsumfang)
-  - [OpCache Information:](#opcache-information)
-  - [OpCache Info-Website:](#opcache-info-website)
+  - [Vorbemerkungen](#vorbemerkungen)
+    - [Zur Library](#zur-library)
 - [2. Voraussetzungen](#2-voraussetzungen)
 - [3. Software-Installation](#3-software-installation)
-- [4. GUID der Module](#4-guid-der-module)
-- [5. Changelog](#5-changelog)
-- [6. Spenden](#6-spenden)
-- [7. Lizenz](#7-lizenz)
+- [4. Enthaltene Module](#4-enthaltene-module)
+  - [OpCache Information](#opcache-information)
+  - [OpCache Info-Website (abgekündigt)](#opcache-info-website-abgekündigt)
+- [5. Anhang](#5-anhang)
+  - [1. GUID der Module](#1-guid-der-module)
+  - [2. Changelog](#2-changelog)
+  - [3. Spenden](#3-spenden)
+- [6. Lizenz](#6-lizenz)
 
 ## 1. Funktionsumfang
 
-### [OpCache Information:](OpCacheModule/)  
+Der OPcache von PHP speichert die übersetzten Skripte im Arbeitsspeicher, damit PHP sie nicht bei jedem Aufruf neu übersetzen muss. Die Library zeigt an, wie gut das in Symcon funktioniert:  
 
- - Darstellung vom Status des Cache.  
+- Trefferquote, Anzahl gecachter Skripte und Schlüssel.  
+- Speicherbelegung (benutzt, frei, verschwendet) in MB und Prozent.  
+- Warnungen, wenn der Cache voll ist oder ein Neustart des Cache aussteht.  
+- Eigene Kachel für die Kachel-Visualisierung.  
+- Zurücksetzen des OPcache per Button oder PHP-Befehl.  
 
-### [OpCache Info-Website:](OpCacheInfoSite/)  
+### Vorbemerkungen
 
- - Bereitstellung externer Informations-Module als Webhook.  
+#### Zur Library
+
+Die Library liest nur den OPcache der PHP-Laufzeitumgebung von Symcon selbst, nicht den eines anderen Webservers.  
+
+Einige PHP-Versionen (u. a. PHP 8.5 in Symcon 9.1) liefern in `opcache_get_configuration()` für `opcache.memory_consumption` den Wert `0`. PHP berechnet daraus selbst falsche Werte (negativer belegter Speicher, unendlicher Anteil des verschwendeten Speichers). Die Library berechnet diese Werte deshalb selbst aus der Einstellung `opcache.memory_consumption` der `php.ini`.  
 
 ## 2. Voraussetzungen
 
-   - IPS Version 5.1
+- Symcon ab Version 8.1  
+- In Symcon aktivierte OPcache-Unterstützung. Ist sie nicht aktiv, bieten die Konfigurationsformulare einen Button zum Aktivieren an, danach muss Symcon neu gestartet werden.  
 
 ## 3. Software-Installation
 
-   Bei privater Nutzung: Über den 'Module-Store' in IPS das Modul `OpCache` hinzufügen.  
+Über den Module Store der Konsole die Library `OpCache` suchen und hinzufügen.  
 
-   **Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**  
+![Module Store](imgs/install.png)  
 
-##  4. GUID der Module
+## 4. Enthaltene Module
 
-|      Modul      |  Typ   |                  GUID                  |
-| :-------------: | :----: | :------------------------------------: |
-| OpCacheInfoSite |  Core  | {08F40577-65FA-4F52-8C04-1F4AFCBB1723} |
-|  OpCacheModule  | Device | {CA613F46-25AE-4670-9DE3-5F671A0FE0CB} |
+### [OpCache Information](OpCacheModule/README.md)
 
-## 5. Changelog
+Zeigt den Zustand des OPcache als Statusvariablen und als eigene Kachel in der Kachel-Visualisierung an. Der OPcache kann zurückgesetzt werden.  
 
-Version 2.02:
- - Version für IPS 7.0  
-  
-Version 2.0:  
- - Release für IPS 5.1 und den Module-Store   
+### [OpCache Info-Website (abgekündigt)](OpCacheInfoSite/README.md)
 
-Version 1.0 :  
- - Erstes Release  
+Stellt eine externe Statusseite (opcache-gui oder OPcache Status) über einen Webhook bereit.  
 
-## 6. Spenden  
-  
-  Die Library ist für die nicht kommerzielle Nutzung kostenlos, Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+> [!IMPORTANT]
+> Das Modul **OpCache Info-Website ist abgekündigt** und wird mit Version 2.20 entfernt. Ersatz ist die Kachel der Instanz [OpCache Information](OpCacheModule/README.md#kachel-visualisierung).
 
-  PayPal:  
-<a href="https://www.paypal.com/donate?hosted_button_id=G2SLW2MEMQZH2" target="_blank"><img src="https://www.paypalobjects.com/de_DE/DE/i/btn/btn_donate_LG.gif" border="0" /></a>  
+## 5. Anhang
 
-  Wunschliste:  
+### 1. GUID der Module
+
+|        Modul         |  Typ   |                  GUID                  |
+| :------------------: | :----: | :------------------------------------: |
+| OpCache Info-Website |  Kern  | {08F40577-65FA-4F52-8C04-1F4AFCBB1723} |
+| OpCache Information  | Gerät  | {CA613F46-25AE-4670-9DE3-5F671A0FE0CB} |
+
+### 2. Changelog
+
+**Version 2.10:**  
+
+> [!IMPORTANT]
+> - Das Modul **OpCache Info-Website ist abgekündigt** und wird mit Version 2.20 entfernt. Ersatz: Kachel der Instanz „OpCache Information“.
+> - Die Variablenprofile `OpCache.MB` und `OpCache.Intensity` entfallen, die Statusvariablen nutzen Darstellungen. Neue Instanzen erhalten eindeutige Namen (z. B. „Speicher frei (Anteil)“), vorhandene Variablen behalten ihren Namen.
+
+**Neue Funktionen und Aktionen**  
+- OpCache Information: eigene Kachel für die Kachel-Visualisierung (1×1 bis maximiert); OPcache zurücksetzen per Button im Formular und mit `OPCACHE_ResetCache`.  
+
+**Neue Statusvariablen**  
+- OpCache Information: „Cache voll“, „Neustart ausstehend“, „Schlüssel belegt (Anteil)“, „Interned Strings belegt (Anteil)“, „Neustarts wegen Speichermangel“, „Neustarts wegen voller Hash-Tabelle“.  
+
+**Geändertes Verhalten**  
+- OpCache Information: Hinweis zum Intervall im Formular (0 = aus, kleinstes Intervall 5 Sekunden).  
+
+**Behobene falsche Werte in Statusvariablen**  
+- Speicher benutzt (MB und %), Speicher gesamt und Speicher verschwendet (%) waren bei manchen PHP-Versionen falsch bzw. wurden nicht aktualisiert.  
+
+**Fehlerbehebungen**  
+- Der Webhook der Info-Website war nach einem Neustart von Symcon nicht erreichbar.  
+- Fehler der Ausgabemodule der Info-Website erscheinen als lesbare Meldung.  
+
+**Version 2.02:**  
+- Version für Symcon 7.0  
+
+**Version 2.0:**  
+- Release für Symcon 5.1 und den Module Store  
+
+**Version 1.0:**  
+- Erstes Release  
+
+### 3. Spenden
+
+Die Library ist für die nicht kommerzielle Nutzung kostenlos, Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+
+PayPal:  
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
+
+Wunschliste:  
 [![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](https://www.amazon.de/hz/wishlist/ls/YU4AI9AQT9F?ref_=wl_share)  
 
-## 7. Lizenz
+## 6. Lizenz
 
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+[Custom NC-SA](LICENSE)  

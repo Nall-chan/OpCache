@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd">
-    <coverage processUncoveredFiles="true">
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.1/phpunit.xsd">
+    <source>
         <include>
-            <directory suffix=".php">../OpCache</directory>
+            <directory suffix=".php">../OpCacheModule</directory>
+            <directory suffix=".php">../OpCacheInfoSite</directory>
+            <file>../libs/OpCacheConstants.php</file>
+            <file>../libs/OpCacheFormHelper.php</file>
+            <file>../libs/OpCacheMemory.php</file>
+            <file>../libs/OpCacheTraits.php</file>
         </include>
-    </coverage>
+    </source>
     <php>
         <const name="PHPUNIT_TESTSUITE" value="true"/>
     </php>

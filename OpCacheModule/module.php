@@ -9,52 +9,32 @@ declare(strict_types=1);
  *
  * @author        Michael Tröger <micha@nall-chan.net>
  * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       2.02
+ * @version       2.10
  */
-require_once __DIR__ . '/../libs/OpCacheTraits.php';  // diverse Klassen
+require_once __DIR__ . '/../libs/OpCacheTraits.php';  // Konstanten, Berechnung und Helper
+
+use OpCacheModule\Extension;
+use OpCacheModule\OpCacheMemory;
+use OpCacheModule\Property;
+use OpCacheModule\Tile;
+use OpCacheModule\Timer;
+use OpCacheModule\Variables;
 
 /**
- * OpCacheModule ist die Klasse für die Darstellung von Informationen des PHP OpCache in IPS.
- * Erweitert ipsmodule.
+ * OpCacheModule stellt den Status des PHP OPcache von Symcon als Statusvariablen und als Instanz-Kachel dar.
+ * Erweitert IPSModuleStrict.
  *
- * @method void RegisterProfileFloat(string $Name, string $Icon, string $Prefix, string $Suffix, float $MinValue, float $MaxValue, float $StepSize, int $Digits)
+ * @method bool SendDebug(string $Message, mixed $Data, int $Format)
+ * @method void UnregisterProfile(string $Name)
  */
 class OpCacheModule extends IPSModuleStrict
 {
     use \OpCacheModule\DebugHelper;
     use \OpCacheModule\VariableProfileHelper;
-    public static $VariableTyp = [
-        'used_memory'               => 2,
-        'free_memory'               => 2,
-        'wasted_memory'             => 2,
-        'current_wasted_percentage' => 2,
-        'num_cached_scripts'        => 1,
-        'num_cached_keys'           => 1,
-        'max_cached_keys'           => 1,
-        'hits'                      => 1,
-        'start_time'                => 1,
-        'last_restart_time'         => 1,
-        'manual_restarts'           => 1,
-        'misses'                    => 1,
-        'opcache_hit_rate'          => 2,
-        'used_memory_percentage'    => 2,
-        'free_memory_percentage'    => 2,
-        'total_memory'              => 2
-    ];
-    public static $VariableProfile = [
-        'used_memory'               => 'OpCache.MB',
-        'free_memory'               => 'OpCache.MB',
-        'wasted_memory'             => 'OpCache.MB',
-        'current_wasted_percentage' => 'OpCache.Intensity',
-        'start_time'                => '~UnixTimestamp',
-        'last_restart_time'         => '~UnixTimestamp',
-        'opcache_hit_rate'          => 'OpCache.Intensity',
-        'used_memory_percentage'    => 'OpCache.Intensity',
-        'free_memory_percentage'    => 'OpCache.Intensity',
-        'total_memory'              => 'OpCache.MB'
-    ];
+    use \OpCacheModule\OpCacheFormHelper;
+    use \OpCacheModule\OpCacheTile;
 
     /**
      * Interne Funktion des SDK.
@@ -62,16 +42,27 @@ class OpCacheModule extends IPSModuleStrict
     public function Create(): void
     {
         parent::Create();
-        $this->RegisterPropertyInteger('Interval', 0);
-        $this->RegisterTimer('Update', 0, 'OPCACHE_Update(' . $this->InstanceID . ');');
+        $this->RegisterPropertyInteger(Property::Interval, 0);
+        $this->RegisterTimer(Timer::Update, 0, 'OPCACHE_Update(' . $this->InstanceID . ');');
+        $this->RegisterTile();
     }
 
     /**
      * Interne Funktion des SDK.
+     * Bedienaktionen der Kachel.
+     *
+     * @param string $Ident Aktion
+     * @param mixed  $Value Wert
      */
-    public function Destroy(): void
+    public function RequestAction(string $Ident, mixed $Value): void
     {
-        parent::Destroy();
+        switch ($Ident) {
+            case Tile::Reload:
+                // Kachel wurde geladen: aktuelle Daten senden. Ohne OPcache zeigt die Kachel den Hinweis, kein Fehler.
+                $this->PushTile();
+                return;
+        }
+        echo $this->Translate('Invalid Ident') . PHP_EOL;
     }
 
     /**
@@ -80,76 +71,59 @@ class OpCacheModule extends IPSModuleStrict
     public function ApplyChanges(): void
     {
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
-        $this->RegisterProfileFloat('OpCache.MB', 'Database', '', ' MB', 0, 0, 0, 3);
-        $this->RegisterProfileFloat('OpCache.Intensity', 'Intensity', '', ' %', 0, 0, 0, 2);
 
         parent::ApplyChanges();
 
         if (IPS_GetKernelRunlevel() == KR_READY) {
-            $this->SetInterval($this->ReadPropertyInteger('Interval'));
+            $this->SetInterval($this->ReadPropertyInteger(Property::Interval));
         } else {
             $this->SetInterval(0);
         }
-        if (extension_loaded('Zend OPcache')) {
-            $this->SetStatus(IS_ACTIVE);
-            $this->Update();
-        } else {
+        if (!extension_loaded(Extension::OPcache)) {
             $this->SetStatus(IS_EBASE + 1);
+            return;
         }
+        foreach (array_keys(Variables::List) as $Ident) {
+            $this->MaintainStatusVariable($Ident);
+        }
+        // Profile früherer Versionen entfernen, sofern sie nirgends mehr verwendet werden.
+        foreach (Variables::LegacyProfiles as $Profile) {
+            $this->UnregisterProfile($Profile);
+        }
+        $this->SetStatus(IS_ACTIVE);
+        $this->Update();
     }
 
     /**
      * Nachrichten aus der Nachrichtenschlange verarbeiten.
      *
-     * @param int       $TimeStamp
-     * @param int       $SenderID
-     * @param int       $Message
-     * @param array|int $Data
+     * @param int   $TimeStamp
+     * @param int   $SenderID
+     * @param int   $Message
+     * @param array $Data
      */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         switch ($Message) {
             case IPS_KERNELSTARTED:
-                $this->Update();
-                $this->SetInterval($this->ReadPropertyInteger('Interval'));
                 $this->UnregisterMessage(0, IPS_KERNELSTARTED);
+                $this->Update();
+                $this->SetInterval($this->ReadPropertyInteger(Property::Interval));
                 break;
         }
     }
 
+    /**
+     * Interne Funktion des SDK.
+     * Ersetzt den Button 'Update' durch Hinweise, wenn der OPcache nicht nutzbar ist.
+     */
     public function GetConfigurationForm(): string
     {
-        $isEnabled = @IPS_GetOption('OPcacheSupport');
-        $isLoaded = extension_loaded('Zend OPcache');
         $Form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
-        if (!$isEnabled) {
-            $Warning = [
-                'type'  => 'Label',
-                'label' => 'OPCache Support is not enabled in IPS!'
-            ];
-            $Button = [
-                'label'   => 'Enable OPCache',
-                'type'    => 'Button',
-                'onClick' => '$result = @IPS_SetOption("OPcacheSupport",1);'
-                . 'if ($result) echo "' . $this->Translate('Please restart IPS to activate OPCache!') . '";'
-                . 'else echo "' . $this->Translate('This Version of IPS not support OPCache.') . '"'
-            ];
-            $Form['actions'][0] = $Button;
-            array_unshift($Form['actions'], $Warning);
-            return json_encode($Form);
-        }
-        if (!$isLoaded) {
-            $Warning = [
-                'type'  => 'Label',
-                'label' => 'OPCache Support is not loaded in IPS!'
-            ];
-            $Warning2 = [
-                'type'  => 'Label',
-                'label' => 'Restart IPS to enable OPCache!'
-            ];
-            array_unshift($Form['actions'], $Warning);
-            $Form['actions'][1] = $Warning2;
-            return json_encode($Form);
+        $Elements = $this->GetOpCacheSupportElements();
+        if (count($Elements)) {
+            // Erstes Element der Aktionen ist die Zeile mit den Buttons 'Update' und 'Reset OPcache'.
+            array_splice($Form['actions'], 0, 1, $Elements);
         }
         return json_encode($Form);
     }
@@ -158,65 +132,169 @@ class OpCacheModule extends IPSModuleStrict
 
     /**
      * IPS-Instanz Funktion OPCACHE_Update.
+     * Liest den Status des OPcache und aktualisiert die Statusvariablen.
      *
      * @return bool True wenn Befehl erfolgreich ausgeführt wurde, sonst false.
      */
     public function Update(): bool
     {
-        if (!extension_loaded('Zend OPcache')) {
-            echo $this->Translate('Zend OPCache ist not loaded.');
+        if (!extension_loaded(Extension::OPcache)) {
             $this->SetStatus(IS_EBASE + 1);
+            $this->PushTile(['loaded' => false, 'available' => false]);
+            echo $this->Translate('Zend OPCache is not loaded.') . PHP_EOL;
+            return false;
+        }
+        $Status = @opcache_get_status(false);
+        if (!is_array($Status)) {
+            $this->PushTile(['loaded' => true, 'available' => false]);
+            echo $this->Translate('Status from Zend OPCache is not available.') . PHP_EOL;
             return false;
         }
         $this->SetStatus(IS_ACTIVE);
-        $status = @opcache_get_status(false);
-        if (!is_array($status)) {
-            echo $this->Translate('Status from Zend OPCache is not available.');
-            return false;
+        $Overview = $this->GetOverview($Status);
+        $this->SendDebug('Overview', $Overview, 0);
+        $this->PushTile($this->BuildTileData($Status, $Overview));
+        if (!isset($Overview['total_memory'])) {
+            $this->SendDebug('Update', 'Total memory of OpCache unknown, memory values not updated.', 0);
         }
-        $config = opcache_get_configuration();
-        $overview = array_merge(
-            $status['memory_usage'],
-            $status['opcache_statistics'],
-            [
-                'used_memory_percentage' => 100 * (
-                    ($status['memory_usage']['used_memory'] + $status['memory_usage']['wasted_memory']) / $config['directives']['opcache.memory_consumption']
-                ),
-                'free_memory_percentage' => 100 * (
-                    $status['memory_usage']['free_memory'] / $config['directives']['opcache.memory_consumption']
-                ),
-                'total_memory'           => (float) $config['directives']['opcache.memory_consumption'] / 1024 / 1024,
-                'used_memory'            => $status['memory_usage']['used_memory'] / 1024 / 1024,
-                'free_memory'            => $status['memory_usage']['free_memory'] / 1024 / 1024,
-                'wasted_memory'          => $status['memory_usage']['wasted_memory'] / 1024 / 1024,
-            ]
-        );
-        unset($overview['oom_restarts']);
-        unset($overview['hash_restarts']);
-        unset($overview['blacklist_misses']);
-        unset($overview['blacklist_miss_ratio']);
-        foreach ($overview as $Ident => $Value) {
+        foreach ($Overview as $Ident => $Value) {
+            if (!array_key_exists($Ident, Variables::List)) {
+                continue;
+            }
             $this->SetValue($Ident, $Value);
         }
         return true;
     }
 
+    /**
+     * IPS-Instanz Funktion OPCACHE_ResetCache.
+     * Setzt den OPcache von Symcon zurück (opcache_reset): Alle Skripte werden beim nächsten Aufruf neu kompiliert.
+     * Danach werden die Statusvariablen aktualisiert.
+     *
+     * Nicht 'Reset' nennen: OPCACHE_Reset wäre für PHP dieselbe Funktion wie opcache_reset (Groß-/Kleinschreibung
+     * spielt keine Rolle). Die doppelte Deklaration ließ in Symcon 9.1 den PHP-Worker abstürzen, systemweit.
+     *
+     * @return bool True wenn der Reset ausgeführt wurde, sonst false.
+     */
+    public function ResetCache(): bool
+    {
+        if (!extension_loaded(Extension::OPcache)) {
+            echo $this->Translate('Zend OPCache is not loaded.') . PHP_EOL;
+            return false;
+        }
+        // opcache_reset liefert false, wenn der OPcache deaktiviert ist oder opcache.restrict_api den Aufruf verbietet.
+        if (!@opcache_reset()) {
+            echo $this->Translate('OPcache could not be reset.') . PHP_EOL;
+            return false;
+        }
+        $this->SendDebug('Reset', 'OPcache reset', 0);
+        return $this->Update();
+    }
+
+    /**
+     * Daten der Kachel: aktueller Status des OPcache, ohne Fehlermeldung.
+     *
+     * @return array loaded/available sowie values (wie die Statusvariablen), details und now.
+     */
+    protected function GetTileData(): array
+    {
+        if (!extension_loaded(Extension::OPcache)) {
+            return ['loaded' => false, 'available' => false];
+        }
+        $Status = @opcache_get_status(false);
+        if (!is_array($Status)) {
+            return ['loaded' => true, 'available' => false];
+        }
+        return $this->BuildTileData($Status, $this->GetOverview($Status));
+    }
+
+    /**
+     * Setzt den Wert einer Statusvariable und legt sie bei Bedarf neu an (z.B. wenn sie vom Nutzer gelöscht wurde).
+     *
+     * @param string $Ident Ident der Statusvariable aus Variables::List
+     * @param mixed  $Value Neuer Wert
+     *
+     * @return bool True bei Erfolg.
+     */
     protected function SetValue(string $Ident, mixed $Value): bool
     {
-        $IpsVarType = self::$VariableTyp[$Ident];
-        if (array_key_exists($Ident, self::$VariableProfile)) {
-            $Profile = self::$VariableProfile[$Ident];
-        } else {
-            $Profile = '';
+        if (@$this->GetIDForIdent($Ident) === false) {
+            $this->MaintainStatusVariable($Ident);
         }
-        $this->MaintainVariable($Ident, $this->Translate($Ident), $IpsVarType, $Profile, 0, true);
         return parent::SetValue($Ident, $Value);
     }
 
+    /**
+     * Berechnet die Übersicht aus dem Status des OPcache (Speicherwerte korrigiert, siehe OpCacheMemory).
+     *
+     * @param array $Status Rückgabe von opcache_get_status(false)
+     *
+     * @return array Ident => Wert
+     */
+    private function GetOverview(array $Status): array
+    {
+        $Config = opcache_get_configuration();
+        return OpCacheMemory::GetOverview(
+            $Status,
+            is_array($Config) ? $Config : [],
+            ini_get('opcache.memory_consumption')
+        );
+    }
+
+    /**
+     * Stellt die Daten der Kachel zusammen.
+     *
+     * @param array $Status   Rückgabe von opcache_get_status(false)
+     * @param array $Overview Ergebnis von GetOverview()
+     *
+     * @return array
+     */
+    private function BuildTileData(array $Status, array $Overview): array
+    {
+        return [
+            'loaded'    => true,
+            'available' => true,
+            'now'       => time(),
+            'values'    => $Overview,
+            'details'   => OpCacheMemory::GetDetails($Status)
+        ];
+    }
+
+    /**
+     * Legt eine Statusvariable aus Variables::List an bzw. aktualisiert deren Darstellung.
+     * Name und Position bestehender Variablen bleiben unverändert.
+     *
+     * @param string $Ident Ident der Statusvariable
+     */
+    private function MaintainStatusVariable(string $Ident): void
+    {
+        $Definition = Variables::List[$Ident];
+        $Presentation = $Definition[Variables::Presentation];
+        // Beschriftungen in OPTIONS direkt hier übersetzen (kein Closure, siehe Variables::EncodePresentation).
+        if (is_array($Presentation) && isset($Presentation['OPTIONS']) && is_array($Presentation['OPTIONS'])) {
+            foreach (array_keys($Presentation['OPTIONS']) as $Index) {
+                $Presentation['OPTIONS'][$Index]['Caption'] = $this->Translate($Presentation['OPTIONS'][$Index]['Caption']);
+            }
+        }
+        $this->MaintainVariable(
+            $Ident,
+            $this->Translate($Definition[Variables::Name]),
+            $Definition[Variables::Type],
+            Variables::EncodePresentation($Presentation),
+            0,
+            true
+        );
+    }
+
+    /**
+     * Setzt das Intervall des Timers.
+     *
+     * @param int $Seconds Intervall in Sekunden, Werte kleiner Timer::MinInterval deaktivieren den Timer.
+     */
     private function SetInterval(int $Seconds): void
     {
-        $msec = $Seconds < 5 ? 0 : $Seconds * 1000;
-        $this->SetTimerInterval('Update', $msec);
+        $msec = $Seconds < Timer::MinInterval ? 0 : $Seconds * 1000;
+        $this->SetTimerInterval(Timer::Update, $msec);
     }
 }
 
