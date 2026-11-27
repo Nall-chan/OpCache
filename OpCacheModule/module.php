@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @copyright     2020 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       2.10
+ * @version       2.11
  */
 require_once __DIR__ . '/../libs/OpCacheTraits.php';  // Konstanten, Berechnung und Helper
 
@@ -89,6 +89,11 @@ class OpCacheModule extends IPSModuleStrict
         // Profile früherer Versionen entfernen, sofern sie nirgends mehr verwendet werden.
         foreach (Variables::LegacyProfiles as $Profile) {
             $this->UnregisterProfile($Profile);
+        }
+        // Ohne Status keine Ausgabe per Update(): Jede Ausgabe in ApplyChanges ließe das Anlegen der Instanz scheitern.
+        if (!is_array(@opcache_get_status(false))) {
+            $this->SetStatus(IS_EBASE + 2);
+            return;
         }
         $this->SetStatus(IS_ACTIVE);
         $this->Update();

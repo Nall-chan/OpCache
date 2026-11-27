@@ -80,6 +80,14 @@ Stellt eine externe Statusseite (opcache-gui oder OPcache Status) über einen We
 
 ### 2. Changelog
 
+**Version 2.11:**  
+
+**Geändertes Verhalten**  
+- OpCache Information: neuer Status 202 „Status vom Zend OPCache ist nicht verfügbar.“.  
+
+**Fehlerbehebungen**  
+- OpCache Information: Die Instanz ließ sich nicht anlegen, wenn der OPcache zwar geladen, sein Status aber nicht verfügbar war.  
+
 **Version 2.10:**  
 
 > [!IMPORTANT]

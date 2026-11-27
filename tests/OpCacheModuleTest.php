@@ -40,7 +40,9 @@ class OpCacheModuleTest extends TestCase
             $this->assertCount(0, IPS_GetChildrenIDs($Iid));
             return;
         }
-        $this->assertSame(IS_ACTIVE, IPS_GetInstance($Iid)['InstanceStatus']);
+        // Ohne Status (z.B. CLI mit opcache.enable_cli=0) bleibt die Instanz im Fehlerstatus, die Variablen existieren trotzdem.
+        $Expected = is_array(@opcache_get_status(false)) ? IS_ACTIVE : IS_EBASE + 2;
+        $this->assertSame($Expected, IPS_GetInstance($Iid)['InstanceStatus']);
         $Intf = IPS\InstanceManager::getInstanceInterface($Iid);
         foreach (Variables::List as $Ident => $Definition) {
             $Vid = @IPS_GetObjectIDByIdent($Ident, $Iid);
@@ -82,6 +84,20 @@ class OpCacheModuleTest extends TestCase
         IPS_DeleteVariable(IPS_GetObjectIDByIdent('hits', $Iid));
         $this->assertTrue(IPS\InstanceManager::getInstanceInterface($Iid)->Update());
         $this->assertIsInt(@IPS_GetObjectIDByIdent('hits', $Iid));
+    }
+
+    /**
+     * Jede Ausgabe in ApplyChanges lässt das Anlegen der Instanz in Symcon scheitern
+     * ("Konnte Instanz nicht erstellen"). Ohne OPcache-Status darf ApplyChanges daher nichts ausgeben.
+     */
+    public function testApplyChangesWithoutStatusHasNoOutput(): void
+    {
+        if (!extension_loaded('Zend OPcache') || (@opcache_get_status(false) !== false)) {
+            $this->markTestSkipped('Only without OPcache status (opcache.enable_cli=0)');
+        }
+        $this->expectOutputString('');
+        $Iid = $this->CreateAndApply();
+        $this->assertSame(IS_EBASE + 2, IPS_GetInstance($Iid)['InstanceStatus']);
     }
 
     public function testUpdateWithoutStatus(): void
