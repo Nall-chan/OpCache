@@ -11,17 +11,10 @@ declare(strict_types=1);
  * @copyright     2020 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       2.10
+ * @version       2.12
  */
 
 namespace OpCacheModule;
-
-// Vor Symcon 9.1 gibt es die maximierte Kachel über das HTML-SDK nicht, dann gilt die normale HTML-Kachel.
-foreach (['INSTANCE_VISUALIZATION_TYPE_HTML' => 1, 'INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN' => 1] as $ConstantName => $ConstantValue) {
-    if (!defined($ConstantName)) {
-        define($ConstantName, $ConstantValue);
-    }
-}
 
 /**
  * Instanz-Kachel für die Kachel-Visualisierung (HTML-SDK).
@@ -69,7 +62,8 @@ trait OpCacheTile
      */
     protected function RegisterTile(): void
     {
-        $this->SetVisualizationType(INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN);
+        // Die maximierte HTML-Kachel gibt es erst ab Symcon 9.1, erkennbar an der Kernel-Konstante.
+        $this->SetVisualizationType(defined('INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN') ? Tile::VisualizationTypeHTMLFullscreen : Tile::VisualizationTypeHTML);
     }
 
     /**
@@ -80,6 +74,29 @@ trait OpCacheTile
     protected function PushTile(?array $Data = null): void
     {
         $this->UpdateVisualizationValue(json_encode(['type' => 'state', 'data' => $Data ?? $this->GetTileData()], self::$TileJsonFlags));
+    }
+
+    /**
+     * Farben der Werte laut Darstellung der Statusvariablen. Sie gehen in der Kachel vor den Zustandsfarben.
+     *
+     * @param array $Values Ident => angezeigter Wert
+     *
+     * @return array<string, int> Ident => Farbe (RGB), nur Werte mit Farbe.
+     */
+    private function GetTileColors(array $Values): array
+    {
+        $Colors = [];
+        foreach (Tile::ColorIdents as $Ident) {
+            $VariableID = @$this->GetIDForIdent($Ident);
+            if (!$VariableID || !isset($Values[$Ident])) {
+                continue;
+            }
+            $Color = TileColor::FromPresentation(IPS_GetVariablePresentation($VariableID), $Values[$Ident]);
+            if ($Color >= 0) {
+                $Colors[$Ident] = $Color;
+            }
+        }
+        return $Colors;
     }
 
     /**

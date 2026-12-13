@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @copyright     2020 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       2.11
+ * @version       2.12
  */
 require_once __DIR__ . '/../libs/OpCacheTraits.php';  // Konstanten, Berechnung und Helper
 
@@ -261,7 +261,8 @@ class OpCacheModule extends IPSModuleStrict
             'available' => true,
             'now'       => time(),
             'values'    => $Overview,
-            'details'   => OpCacheMemory::GetDetails($Status)
+            'details'   => OpCacheMemory::GetDetails($Status),
+            'colors'    => $this->GetTileColors($Overview)
         ];
     }
 

@@ -80,6 +80,15 @@ Stellt eine externe Statusseite (opcache-gui oder OPcache Status) über einen We
 
 ### 2. Changelog
 
+**Version 2.12:**  
+
+**Geändertes Verhalten**  
+- OpCache Information: Die Kachel zeigt Zustände in festen Farben nach Bedeutung (Fehler, Warnung, Hinweis), verschwendeter Speicher und fast volle Bereiche erscheinen als Warnung in Gelb statt in der Fehlerfarbe.  
+- OpCache Information: Liefert die Darstellung einer Statusvariable eine Farbe, übernimmt die Kachel diese.  
+
+**Fehlerbehebungen**  
+- OpCache Information: Das Modul legt in Symcon vor Version 9.1 keine Systemkonstanten mehr an, die andere Module bei der Erkennung der Symcon-Version stören konnten.  
+
 **Version 2.11:**  
 
 **Geändertes Verhalten**  

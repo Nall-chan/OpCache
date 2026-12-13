@@ -118,6 +118,7 @@ Die Instanz hat eine eigene Kachel. Ihr Inhalt richtet sich nach der Kachelgrö�
 - **ab 6×4 und maximiert**: Speicher, Cache und Status (Laufzeit, letzter Reset, Neustarts, Interned Strings, JIT) in drei Bereichen.  
 
 Ist der Cache voll oder steht ein Neustart aus, zeigt die Kachel einen Hinweis. Die Kachel passt sich dem hellen und dunklen Design an.  
+Verschwendeter Speicher sowie zu mindestens 90 % belegte Schlüssel und zu mehr als 95 % belegte Interned Strings erscheinen in Gelb. Liefert die Darstellung der zugehörigen Statusvariable eine Farbe (z. B. über Intervalle), verwendet die Kachel diese.  
 
 **1×1**  
 ![Kachel 1×1](imgs/tile_instance_1x1.png)  

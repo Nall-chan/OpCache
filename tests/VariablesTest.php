@@ -75,8 +75,8 @@ class VariablesTest extends TestCase
         foreach (\OpCacheModule\Tile::TextKeys as $Text) {
             $this->assertArrayHasKey($Text, $Locale, 'Tile text not translated: ' . $Text);
         }
-        // Jeder Text des Kachel-Skripts (T('…')) muss in Tile::TextKeys stehen
-        preg_match_all("/T\\('([^']+)'\\)/", file_get_contents(__DIR__ . '/../OpCacheModule/tile.js'), $Matches);
+        // Jeder Text des Kachel-Skripts (T('…'), badge('…')) muss in Tile::TextKeys stehen
+        preg_match_all("/(?:\\bT|\\bbadge)\\('([^']+)'[,)]/", file_get_contents(__DIR__ . '/../OpCacheModule/tile.js'), $Matches);
         foreach (array_unique($Matches[1]) as $Text) {
             $this->assertContains($Text, \OpCacheModule\Tile::TextKeys, 'Tile text missing in Tile::TextKeys: ' . $Text);
         }

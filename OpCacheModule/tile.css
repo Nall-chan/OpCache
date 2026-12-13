@@ -7,12 +7,22 @@
   --on-accent: var(--on-accent-color, #fff);
   --text: var(--content-color, #1d1d1f);
   --card: var(--card-color, #fff);
+  --on-light: var(--on-light-card-color, #1d1d1f);
+  --on-dark: var(--on-dark-card-color, #fff);
   --chart: var(--chart-color, var(--accent));
   --error: var(--error-color, #e5484d);
   --on-error: var(--on-error-color, #fff);
+  /* Zustandsfarben nach Bedeutung (die Akzentfarbe steht nur für Bedienung: gewählt, an).
+     Die Visu liefert dafür keine Variablen, deshalb feste Standardfarben, nur hier.
+     Fehler bleibt --error der Visu. Im CSS die Rollen-Klassen verwenden (.ok, .warning, .event, .info, .error). */
+  --ok: #19d400;
+  --warning: #ffc107;
+  --event: #ff9800;
+  --info: #2196f3;
   --muted: color-mix(in srgb, var(--text) 60%, transparent);
   --surface: color-mix(in srgb, var(--text) 7%, transparent);
   --line: color-mix(in srgb, var(--text) 18%, transparent);
+  --neutral: var(--muted);
   /* Platz für den Maximieren-Pfeil oben rechts (0, wenn die Kachel eine Überschrift hat; tile.js) */
   --corner: 34px;
 }
@@ -26,8 +36,14 @@ body { box-sizing: border-box; padding-top: var(--title-space, 0px); font: 14px/
 /* Kopfzeile mit Kennzeichen, rechts Platz für den Maximieren-Pfeil der Visu */
 .head { display: flex; align-items: center; gap: 6px; min-height: 22px; padding-right: var(--corner); flex: none; flex-wrap: wrap; }
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; background: var(--surface); white-space: nowrap; }
-.badge.accent { background: var(--accent); color: var(--on-accent); }
-.badge.error { background: var(--error); color: var(--on-error); }
+/* Zustand nach Rolle. Liefert die Darstellung der Variable eine Farbe, geht diese vor (tile.js setzt sie direkt am Element). */
+.ok { --state: var(--ok); --on-state: var(--on-light); }
+.warning { --state: var(--warning); --on-state: var(--on-light); }
+.event { --state: var(--event); --on-state: var(--on-light); }
+.info { --state: var(--info); --on-state: var(--on-dark); }
+.neutral { --state: var(--neutral); --on-state: var(--card); }
+.error { --state: var(--error); --on-state: var(--on-error); }
+.badge.ok, .badge.warning, .badge.event, .badge.info, .badge.neutral, .badge.error { background: var(--state); color: var(--on-state); }
 
 /* Ring (SVG) mit Wert in der Mitte */
 /* Ring so groß wie die kürzere Seite des Bereichs (Container-Einheiten), damit er nie abgeschnitten wird */
@@ -76,10 +92,10 @@ body { box-sizing: border-box; padding-top: var(--title-space, 0px); font: 14px/
 /* Balken */
 .bar { position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; min-width: 40px; }
 .bar > i { position: absolute; inset: 0 auto 0 0; background: var(--chart); border-radius: 3px; }
-.bar > i.warn { background: var(--error); }
+.bar > i.warning { background: var(--state); }
 
-/* Farben der Ringsegmente und Legende */
+/* Farben der Ringsegmente und Legende: Anteile in --chart, verschwendeter Speicher als Warnung */
 .c-used { stroke: var(--chart); background: var(--chart); }
-.c-wasted { stroke: var(--error); background: var(--error); }
+.c-wasted { stroke: var(--warning); background: var(--warning); }
 .c-free { stroke: var(--line); background: var(--line); }
-.c-hit { stroke: var(--accent); background: var(--accent); }
+.c-hit { stroke: var(--chart); background: var(--chart); }

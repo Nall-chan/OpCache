@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.1/phpunit.xsd">
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd">
+    <testsuites>
+        <testsuite name="OpCache">
+            <directory>.</directory>
+            <exclude>stubs</exclude>
+        </testsuite>
+    </testsuites>
     <source>
         <include>
             <directory suffix=".php">../OpCacheModule</directory>
@@ -7,6 +13,8 @@
             <file>../libs/OpCacheConstants.php</file>
             <file>../libs/OpCacheFormHelper.php</file>
             <file>../libs/OpCacheMemory.php</file>
+            <file>../libs/OpCacheTile.php</file>
+            <file>../libs/OpCacheTileColor.php</file>
             <file>../libs/OpCacheTraits.php</file>
         </include>
     </source>

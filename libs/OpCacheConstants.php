@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @copyright     2020 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       2.10
+ * @version       2.12
  */
 
 namespace OpCacheModule;
@@ -73,8 +73,21 @@ class Extension
  */
 class Tile
 {
+    /**
+     * Visualisierungstypen als eigene Werte: Die Kernel-Konstanten fehlen in älteren Symcon-Versionen
+     * (HTML_FULLSCREEN vor 9.1), ein Zugriff darauf wäre dort ein Fatal Error.
+     */
+    public const VisualizationTypeHTML = 1;
+    public const VisualizationTypeHTMLFullscreen = 2;
+
     /** Bedienaktion der Kachel: Daten anfordern (beim Laden der Kachel). */
     public const Reload = 'TileReload';
+
+    /** Statusvariablen, deren Farbe laut Darstellung die Kachel übernimmt. */
+    public const ColorIdents = [
+        'cache_full', 'restart_pending', 'opcache_hit_rate', 'used_memory_percentage', 'current_wasted_percentage',
+        'keys_usage_percentage', 'interned_strings_usage_percentage'
+    ];
 
     /** Englische Texte der Kachel (Schlüssel für translate() der Visu und Rückfall ohne Visu). */
     public const TextKeys = [
